@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memo — Notes & Tasks</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1410;
+    --ink-2: #4a3f35;
+    --ink-3: #8c7b6e;
+    --paper: #f5f0e8;
+    --paper-2: #ede7d9;
+    --paper-3: #e2d9c8;
+    --accent: #c84b2f;
+    --accent-2: #e8832a;
+    --teal: #2a7a6e;
+    --teal-light: #e8f4f2;
+    --yellow: #f5c842;
+    --yellow-bg: #fdf9e8;
+    --shadow: rgba(26,20,16,0.12);
+    --shadow-deep: rgba(26,20,16,0.22);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ── AUTH SCREEN ── */
+  #auth-screen {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--paper);
+    z-index: 100;
+    transition: opacity 0.4s, transform 0.4s;
+  }
+  #auth-screen.hidden { opacity: 0; pointer-events: none; transform: scale(0.97); }
+
+  .auth-card {
+    width: 420px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px var(--shadow-deep), 0 2px 8px var(--shadow);
+    overflow: hidden;
+    position: relative;
+  }
+  .auth-header {
+    background: var(--ink);
+    padding: 36px 40px 28px;
+    position: relative;
+  }
+  .auth-header::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--yellow));
+  }
+  .auth-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+  .auth-logo span { color: var(--accent); font-style: italic; }
+  .auth-tagline {
+    color: var(--ink-3);
+    font-size: 0.82rem;
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+  .auth-body { padding: 32px 40px 36px; }
+  .auth-tabs {
+    display: flex; gap: 0;
+    margin-bottom: 28px;
+    border-bottom: 2px solid var(--paper-2);
+  }
+  .auth-tab {
+    padding: 8px 20px 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--ink-3);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+    background: none; border-left: none; border-right: none; border-top: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .auth-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  .form-group input {
+    width: 100%;
+    padding: 11px 16px;
+    border: 1.5px solid var(--paper-3);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(200,75,47,0.1);
+    background: #fff;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--accent);
+    color: #fff;
+    border: none; border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+    box-shadow: 0 4px 14px rgba(200,75,47,0.3);
+    margin-top: 4px;
+  }
+  .btn-primary:hover { background: #b03d22; box-shadow: 0 6px 18px rgba(200,75,47,0.4); }
+  .btn-primary:active { transform: scale(0.98); }
+  .auth-error {
+    background: #fef0ed;
+    border: 1px solid rgba(200,75,47,0.25);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.84rem;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .auth-error.show { display: block; }
+
+  /* ── MAIN APP ── */
+  #app {
+    display: none;
+    height: 100vh;
+    flex-direction: row;
+  }
+  #app.visible { display: flex; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 260px; min-width: 260px;
+    background: var(--ink);
+    display: flex; flex-direction: column;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .sidebar::before {
+    content: '';
+    position: absolute; top: 0; right: 0; width: 1px; height: 100%;
+    background: linear-gradient(to bottom, var(--accent), transparent 60%);
+  }
+  .sidebar-header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .brand {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+  .brand span { color: var(--accent); font-style: italic; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 20px;
+  }
+  .user-avatar {
+    width: 24px; height: 24px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .user-name {
+    font-size: 0.8rem; color: rgba(255,255,255,0.7);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 16px 12px;
+    overflow-y: auto;
+  }
+  .nav-section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.28);
+    padding: 8px 12px 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.55);
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+    user-select: none;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.85); }
+  .nav-item.active { background: rgba(200,75,47,0.2); color: #fff; }
+  .nav-item .icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+  .nav-item .badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.5);
+    font-size: 0.7rem;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+  }
+  .nav-item.active .badge { background: var(--accent); color: #fff; }
+
+  .sidebar-footer {
+    padding: 14px 12px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .btn-logout {
+    width: 100%;
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px;
+    background: none; border: none; border-radius: 10px;
+    color: rgba(255,255,255,0.4);
+    font-size: 0.84rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-logout:hover { background: rgba(200,75,47,0.15); color: var(--accent); }
+
+  /* Main content */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--paper);
+  }
+
+  .topbar {
+    padding: 20px 32px 16px;
+    display: flex; align-items: center; gap: 16px;
+    border-bottom: 1px solid var(--paper-3);
+    background: var(--paper);
+    flex-shrink: 0;
+  }
+  .topbar-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--ink);
+    flex: 1;
+  }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff;
+    border: 1.5px solid var(--paper-3);
+    border-radius: 10px;
+    padding: 8px 14px;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus-within { border-color: var(--accent); }
+  .search-box input {
+    border: none; background: none; outline: none;
+    font-size: 0.88rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    width: 180px;
+  }
+  .search-box .search-icon { color: var(--ink-3); font-size: 0.9rem; }
+
+  .btn-add {
+    display: flex; align-items: center; gap: 6px;
+    padding: 9px 18px;
+    background: var(--ink);
+    color: #fff;
+    border: none; border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    box-shadow: 0 3px 10px var(--shadow);
+  }
+  .btn-add:hover { background: var(--accent); box-shadow: 0 4px 14px rgba(200,75,47,0.3); }
+
+  /* Content panels */
+  .panel { display: none; flex: 1; overflow: hidden; }
+  .panel.active { display: flex; flex-direction: column; }
+
+  /* ── NOTES PANEL ── */
+  .notes-layout {
+    display: flex; flex: 1; overflow: hidden;
+  }
+  .notes-list {
+    width: 280px; min-width: 280px;
+    background: #fff;
+    border-right: 1px solid var(--paper-3);
+    overflow-y: auto;
+    padding: 12px 8px;
+  }
+  .note-card {
+    padding: 14px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    transition: all 0.15s;
+    border: 1.5px solid transparent;
+  }
+  .note-card:hover { background: var(--paper); }
+  .note-card.selected { background: var(--paper); border-color: var(--accent); }
+  .note-card-title {
+    font-weight: 600; font-size: 0.9rem;
+    color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .note-card-preview {
+    font-size: 0.78rem; color: var(--ink-3);
+    overflow: hidden; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    line-height: 1.4;
+  }
+  .note-card-date {
+    font-size: 0.7rem; color: var(--ink-3);
+    font-family: 'DM Mono', monospace;
+    margin-top: 6px;
+  }
+  .note-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 6px;
+  }
+  .tag-personal { background: #e8f4f2; color: var(--teal); }
+  .tag-work { background: #fdf9e8; color: #b8860b; }
+  .tag-ideas { background: #fef0ed; color: var(--accent); }
+
+  .note-editor {
+    flex: 1;
+    display: flex; flex-direction: column;
+    padding: 32px 40px;
+    overflow: hidden;
+  }
+  .note-editor-empty {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    color: var(--ink-3);
+  }
+  .note-editor-empty .empty-icon { font-size: 3rem; opacity: 0.4; }
+  .note-editor-empty p { font-size: 0.95rem; }
+
+  .editor-topbar {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+  }
+  #note-title-input {
+    flex: 1;
+    border: none; outline: none; background: none;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--ink);
+  }
+  #note-title-input::placeholder { color: var(--paper-3); }
+  .tag-select {
+    padding: 5px 10px;
+    border: 1.5px solid var(--paper-3);
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--ink-2);
+    background: var(--paper);
+    cursor: pointer;
+    outline: none;
+  }
+  .editor-toolbar {
+    display: flex; gap: 6px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--paper-3);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .toolbar-btn {
+    padding: 5px 10px;
+    background: none;
+    border: 1.5px solid var(--paper-3);
+    border-radius: 7px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: var(--ink-2);
+    font-family: 'DM Mono', monospace;
+    transition: all 0.15s;
+  }
+  .toolbar-btn:hover { background: var(--paper); border-color: var(--ink-3); }
+  #note-content-input {
+    flex: 1;
+    border: none; outline: none; background: none; resize: none;
+    font-size: 0.97rem;
+    line-height: 1.75;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink-2);
+  }
+  #note-content-input::placeholder { color: var(--paper-3); }
+  .editor-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--paper-3);
+    margin-top: 12px;
+    flex-shrink: 0;
+  }
+  .word-count { font-size: 0.75rem; color: var(--ink-3); font-family: 'DM Mono', monospace; }
+  .btn-save {
+    padding: 9px 22px;
+    background: var(--teal);
+    color: #fff;
+    border: none; border-radius: 9px;
+    font-size: 0.88rem; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    box-shadow: 0 3px 10px rgba(42,122,110,0.25);
+  }
+  .btn-save:hover { background: #236358; }
+  .btn-delete-note {
+    padding: 9px 14px;
+    background: none;
+    border: 1.5px solid rgba(200,75,47,0.25);
+    color: var(--accent);
+    border-radius: 9px;
+    font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    margin-right: 8px;
+  }
+  .btn-delete-note:hover { background: #fef0ed; }
+
+  /* ── TODO PANEL ── */
+  .todo-layout {
+    flex: 1; padding: 24px 32px;
+    overflow-y: auto;
+  }
+  .todo-input-row {
+    display: flex; gap: 10px;
+    margin-bottom: 28px;
+  }
+  .todo-input-wrap {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    background: #fff;
+    border: 1.5px solid var(--paper-3);
+    border-radius: 12px;
+    padding: 12px 18px;
+    transition: border-color 0.2s;
+  }
+  .todo-input-wrap:focus-within { border-color: var(--accent); }
+  #new-todo-input {
+    flex: 1; border: none; outline: none; background: none;
+    font-size: 0.95rem;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+  }
+  #new-todo-input::placeholder { color: var(--paper-3); }
+  .priority-select {
+    padding: 5px 10px;
+    border: 1.5px solid var(--paper-3);
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--ink-2);
+    background: var(--paper);
+    cursor: pointer;
+    outline: none;
+  }
+  .btn-add-todo {
+    padding: 12px 22px;
+    background: var(--accent);
+    color: #fff;
+    border: none; border-radius: 12px;
+    font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    box-shadow: 0 3px 10px rgba(200,75,47,0.25);
+  }
+  .btn-add-todo:hover { background: #b03d22; }
+
+  .todo-section { margin-bottom: 32px; }
+  .todo-section-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .todo-section-title::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: var(--paper-3);
+  }
+
+  .todo-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 18px;
+    background: #fff;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    border: 1.5px solid var(--paper-3);
+    transition: all 0.2s;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .todo-item:hover { border-color: var(--ink-3); box-shadow: 0 3px 10px var(--shadow); }
+  .todo-item.completed { opacity: 0.55; }
+
+  .todo-checkbox {
+    width: 20px; height: 20px; min-width: 20px;
+    border: 2px solid var(--paper-3);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    margin-top: 1px;
+  }
+  .todo-checkbox.checked { background: var(--teal); border-color: var(--teal); }
+  .todo-checkbox.checked::after { content: '✓'; color: #fff; font-size: 0.7rem; font-weight: 700; }
+
+  .todo-body { flex: 1; min-width: 0; }
+  .todo-text {
+    font-size: 0.95rem;
+    color: var(--ink);
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .todo-item.completed .todo-text { text-decoration: line-through; color: var(--ink-3); }
+  .todo-meta {
+    display: flex; align-items: center; gap: 8px; margin-top: 5px;
+  }
+  .priority-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-family: 'DM Mono', monospace;
+  }
+  .p-high { background: #fef0ed; color: var(--accent); }
+  .p-medium { background: #fdf9e8; color: #b8860b; }
+  .p-low { background: var(--teal-light); color: var(--teal); }
+  .todo-date { font-size: 0.7rem; color: var(--ink-3); font-family: 'DM Mono', monospace; }
+
+  .btn-delete-todo {
+    background: none; border: none;
+    color: var(--ink-3);
+    cursor: pointer; font-size: 1rem;
+    padding: 3px 6px; border-radius: 6px;
+    transition: all 0.15s;
+    line-height: 1;
+  }
+  .btn-delete-todo:hover { background: #fef0ed; color: var(--accent); }
+
+  /* Empty states */
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--ink-3);
+  }
+  .empty-state .big { font-size: 2.5rem; margin-bottom: 10px; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex; gap: 16px;
+    padding: 14px 32px;
+    background: #fff;
+    border-bottom: 1px solid var(--paper-3);
+    flex-shrink: 0;
+  }
+  .stat-pill {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.78rem;
+    color: var(--ink-2);
+    font-family: 'DM Mono', monospace;
+  }
+  .stat-pill .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  .dot-red { background: var(--accent); }
+  .dot-yellow { background: var(--accent-2); }
+  .dot-green { background: var(--teal); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    padding: 12px 20px;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    box-shadow: 0 8px 24px var(--shadow-deep);
+    transform: translateY(16px); opacity: 0;
+    transition: all 0.25s;
+    z-index: 999;
+    pointer-events: none;
+    font-family: 'DM Sans', sans-serif;
+    border-left: 3px solid var(--teal);
+  }
+  .toast.show { transform: none; opacity: 1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--paper-3); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">me<span>mo</span></div>
+      <div class="auth-tagline">your notes. your tasks. your space.</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign in</button>
+        <button class="auth-tab" onclick="switchTab('register')">Register</button>
+      </div>
+      <div id="auth-error" class="auth-error"></div>
+      <div id="login-form">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="Enter password">
+        </div>
+        <button class="btn-primary" onclick="login()">Sign in →</button>
+      </div>
+      <div id="register-form" style="display:none">
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="reg-name" placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="reg-email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="Create a password (min. 6 chars)">
+        </div>
+        <button class="btn-primary" onclick="register()">Create account →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">me<span>mo</span></div>
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar-initials">U</div>
+        <div class="user-name" id="user-display-name">User</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Workspace</div>
+      <div class="nav-item active" onclick="showPanel('notes')" id="nav-notes">
+        <span class="icon">📝</span> Notes
+        <span class="badge" id="notes-count">0</span>
+      </div>
+      <div class="nav-item" onclick="showPanel('todos')" id="nav-todos">
+        <span class="icon">✅</span> Tasks
+        <span class="badge" id="todos-count">0</span>
+      </div>
+      <div class="nav-section-label" style="margin-top:12px">Filters</div>
+      <div class="nav-item" onclick="filterNotesByTag('personal')" style="font-size:0.82rem;">
+        <span class="icon">🏠</span> Personal
+      </div>
+      <div class="nav-item" onclick="filterNotesByTag('work')" style="font-size:0.82rem;">
+        <span class="icon">💼</span> Work
+      </div>
+      <div class="nav-item" onclick="filterNotesByTag('ideas')" style="font-size:0.82rem;">
+        <span class="icon">💡</span> Ideas
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">⬡ Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- NOTES PANEL -->
+    <div class="panel active" id="panel-notes">
+      <div class="topbar">
+        <div class="topbar-title">Notes</div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search notes…" id="search-notes" oninput="renderNotesList()">
+        </div>
+        <button class="btn-add" onclick="newNote()">＋ New note</button>
+      </div>
+      <div class="notes-layout">
+        <div class="notes-list" id="notes-list"></div>
+        <div class="note-editor" id="note-editor">
+          <div class="note-editor-empty" id="note-empty-state">
+            <div class="empty-icon">📄</div>
+            <p>Select a note or create a new one</p>
+          </div>
+          <div id="note-edit-area" style="display:none;display:flex;flex-direction:column;height:100%;">
+            <div class="editor-topbar">
+              <input type="text" id="note-title-input" placeholder="Note title…">
+              <select class="tag-select" id="note-tag-select">
+                <option value="personal">🏠 Personal</option>
+                <option value="work">💼 Work</option>
+                <option value="ideas">💡 Ideas</option>
+              </select>
+            </div>
+            <div class="editor-toolbar">
+              <button class="toolbar-btn" onclick="insertText('**','**')"><b>B</b></button>
+              <button class="toolbar-btn" onclick="insertText('_','_')"><i>I</i></button>
+              <button class="toolbar-btn" onclick="insertText('~~','~~')"><s>S</s></button>
+              <button class="toolbar-btn" onclick="insertText('\n- ','')">• List</button>
+              <button class="toolbar-btn" onclick="insertText('\n> ','')">❝ Quote</button>
+              <button class="toolbar-btn" onclick="insertText('\n# ','')">H1</button>
+              <button class="toolbar-btn" onclick="insertText('\n## ','')">H2</button>
+              <button class="toolbar-btn" onclick="insertText('\n---\n','')">── Rule</button>
+            </div>
+            <textarea id="note-content-input" placeholder="Start writing…"></textarea>
+            <div class="editor-footer">
+              <span class="word-count" id="word-count">0 words</span>
+              <div>
+                <button class="btn-delete-note" onclick="deleteNote()">🗑 Delete</button>
+                <button class="btn-save" onclick="saveNote()">💾 Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TODO PANEL -->
+    <div class="panel" id="panel-todos">
+      <div class="topbar">
+        <div class="topbar-title">Tasks</div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search tasks…" id="search-todos" oninput="renderTodos()">
+        </div>
+      </div>
+      <div class="stats-bar" id="todo-stats"></div>
+      <div class="todo-layout">
+        <div class="todo-input-row">
+          <div class="todo-input-wrap">
+            <input type="text" id="new-todo-input" placeholder="Add a new task…" onkeydown="if(event.key==='Enter') addTodo()">
+          </div>
+          <select class="priority-select" id="new-todo-priority">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+          <button class="btn-add-todo" onclick="addTodo()">Add task</button>
+        </div>
+        <div id="todos-container"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════ DATA LAYER ═══════════ */
+
+// All data stored in localStorage, keyed by user email
+function getKey(email, type) { return `memo_${email}_${type}`; }
+
+function loadUserData(email) {
+  const notes = JSON.parse(localStorage.getItem(getKey(email, 'notes')) || '[]');
+  const todos = JSON.parse(localStorage.getItem(getKey(email, 'todos')) || '[]');
+  return { notes, todos };
+}
+
+function saveNotes(notes) {
+  localStorage.setItem(getKey(currentUser.email, 'notes'), JSON.stringify(notes));
+}
+function saveTodos(todos) {
+  localStorage.setItem(getKey(currentUser.email, 'todos'), JSON.stringify(todos));
+}
+
+function getAccounts() { return JSON.parse(localStorage.getItem('memo_accounts') || '{}'); }
+function saveAccounts(a) { localStorage.setItem('memo_accounts', JSON.stringify(a)); }
+
+/* ═══════════ STATE ═══════════ */
+let currentUser = null;
+let notes = [], todos = [];
+let selectedNoteId = null;
+let tagFilter = null;
+
+/* ═══════════ AUTH ═══════════ */
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0 && tab==='login')||(i===1 && tab==='register')));
+  document.getElementById('login-form').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab==='register' ? 'block' : 'none';
+  clearAuthError();
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg; el.classList.add('show');
+}
+function clearAuthError() { document.getElementById('auth-error').classList.remove('show'); }
+
+function register() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass = document.getElementById('reg-password').value;
+  if (!name) return showAuthError('Please enter your name.');
+  if (!email || !email.includes('@')) return showAuthError('Please enter a valid email.');
+  if (pass.length < 6) return showAuthError('Password must be at least 6 characters.');
+  const accounts = getAccounts();
+  if (accounts[email]) return showAuthError('An account with this email already exists.');
+  accounts[email] = { name, email, password: btoa(pass) };
+  saveAccounts(accounts);
+  // Seed welcome data
+  const wNotes = [
+    { id: uid(), title: 'Welcome to Memo!', content: 'This is your personal notes app.\n\nYou can:\n- Create and organise notes by tag\n- Format with the toolbar\n- Search quickly\n\nHave fun! 🎉', tag: 'personal', createdAt: now(), updatedAt: now() }
+  ];
+  const wTodos = [
+    { id: uid(), text: 'Explore the notes section', priority: 'medium', completed: false, createdAt: now() },
+    { id: uid(), text: 'Add my first task', priority: 'low', completed: false, createdAt: now() },
+  ];
+  localStorage.setItem(getKey(email,'notes'), JSON.stringify(wNotes));
+  localStorage.setItem(getKey(email,'todos'), JSON.stringify(wTodos));
+  showToast('Account created! Signing you in…');
+  setTimeout(() => loginWithCredentials(email, atob(accounts[email].password)), 600);
+}
+
+function login() {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass = document.getElementById('login-password').value;
+  loginWithCredentials(email, pass);
+}
+
+function loginWithCredentials(email, pass) {
+  const accounts = getAccounts();
+  if (!accounts[email]) return showAuthError('No account found with this email.');
+  if (atob(accounts[email].password) !== pass) return showAuthError('Incorrect password.');
+  currentUser = accounts[email];
+  localStorage.setItem('memo_session', JSON.stringify(currentUser));
+  startApp();
+}
+
+function logout() {
+  localStorage.removeItem('memo_session');
+  currentUser = null; notes = []; todos = [];
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+}
+
+function restoreSession() {
+  const s = localStorage.getItem('memo_session');
+  if (s) { currentUser = JSON.parse(s); startApp(); return true; }
+  return false;
+}
+
+function startApp() {
+  const data = loadUserData(currentUser.email);
+  notes = data.notes; todos = data.todos;
+  document.getElementById('user-display-name').textContent = currentUser.name;
+  document.getElementById('user-avatar-initials').textContent = currentUser.name[0].toUpperCase();
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  renderNotesList();
+  renderTodos();
+  updateCounts();
+}
+
+/* ═══════════ NOTES ═══════════ */
+function newNote() {
+  selectedNoteId = uid();
+  notes.unshift({ id: selectedNoteId, title: '', content: '', tag: 'personal', createdAt: now(), updatedAt: now() });
+  saveNotes(notes);
+  renderNotesList();
+  openNote(selectedNoteId);
+  updateCounts();
+}
+
+function openNote(id) {
+  selectedNoteId = id;
+  const note = notes.find(n => n.id === id);
+  if (!note) return;
+  document.getElementById('note-empty-state').style.display = 'none';
+  document.getElementById('note-edit-area').style.display = 'flex';
+  document.getElementById('note-title-input').value = note.title;
+  document.getElementById('note-content-input').value = note.content;
+  document.getElementById('note-tag-select').value = note.tag || 'personal';
+  updateWordCount();
+  renderNotesList();
+}
+
+function saveNote() {
+  const note = notes.find(n => n.id === selectedNoteId);
+  if (!note) return;
+  note.title = document.getElementById('note-title-input').value.trim() || 'Untitled note';
+  note.content = document.getElementById('note-content-input').value;
+  note.tag = document.getElementById('note-tag-select').value;
+  note.updatedAt = now();
+  saveNotes(notes);
+  renderNotesList();
+  showToast('Note saved ✓');
+}
+
+function deleteNote() {
+  if (!selectedNoteId) return;
+  notes = notes.filter(n => n.id !== selectedNoteId);
+  saveNotes(notes);
+  selectedNoteId = null;
+  document.getElementById('note-empty-state').style.display = 'flex';
+  document.getElementById('note-edit-area').style.display = 'none';
+  renderNotesList();
+  updateCounts();
+  showToast('Note deleted');
+}
+
+function filterNotesByTag(tag) {
+  tagFilter = tagFilter === tag ? null : tag;
+  showPanel('notes');
+  renderNotesList();
+}
+
+function renderNotesList() {
+  const query = (document.getElementById('search-notes').value || '').toLowerCase();
+  let filtered = notes.filter(n => {
+    const matchTag = !tagFilter || n.tag === tagFilter;
+    const matchSearch = !query || n.title.toLowerCase().includes(query) || n.content.toLowerCase().includes(query);
+    return matchTag && matchSearch;
+  });
+  const container = document.getElementById('notes-list');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state"><div class="big">📭</div><p>No notes yet</p></div>`;
+    return;
+  }
+  container.innerHTML = filtered.map(n => `
+    <div class="note-card ${n.id === selectedNoteId ? 'selected' : ''}" onclick="openNote('${n.id}')">
+      <div class="note-card-title">${esc(n.title || 'Untitled note')}</div>
+      <div class="note-card-preview">${esc(n.content.substring(0,90))}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="note-tag tag-${n.tag || 'personal'}">${n.tag || 'personal'}</span>
+        <span class="note-card-date">${formatDate(n.updatedAt)}</span>
+      </div>
+    </div>`).join('');
+}
+
+function insertText(before, after) {
+  const ta = document.getElementById('note-content-input');
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const selected = ta.value.substring(start, end);
+  ta.value = ta.value.substring(0, start) + before + selected + after + ta.value.substring(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + before.length + selected.length + after.length;
+  updateWordCount();
+}
+
+function updateWordCount() {
+  const words = document.getElementById('note-content-input').value.trim().split(/\s+/).filter(Boolean).length;
+  document.getElementById('word-count').textContent = `${words} word${words !== 1 ? 's' : ''}`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'note-content-input') updateWordCount(); });
+
+/* ═══════════ TODOS ═══════════ */
+function addTodo() {
+  const text = document.getElementById('new-todo-input').value.trim();
+  if (!text) return;
+  const priority = document.getElementById('new-todo-priority').value;
+  todos.unshift({ id: uid(), text, priority, completed: false, createdAt: now() });
+  saveTodos(todos);
+  document.getElementById('new-todo-input').value = '';
+  renderTodos();
+  updateCounts();
+}
+
+function toggleTodo(id) {
+  const todo = todos.find(t => t.id === id);
+  if (todo) { todo.completed = !todo.completed; saveTodos(todos); renderTodos(); updateCounts(); }
+}
+
+function deleteTodo(id) {
+  todos = todos.filter(t => t.id !== id);
+  saveTodos(todos);
+  renderTodos();
+  updateCounts();
+}
+
+function renderTodos() {
+  const query = (document.getElementById('search-todos').value || '').toLowerCase();
+  let filtered = todos.filter(t => !query || t.text.toLowerCase().includes(query));
+
+  const pending = filtered.filter(t => !t.completed);
+  const done = filtered.filter(t => t.completed);
+
+  const container = document.getElementById('todos-container');
+  let html = '';
+
+  if (!pending.length && !done.length) {
+    html = `<div class="empty-state"><div class="big">🎉</div><p>No tasks yet — add one above!</p></div>`;
+  } else {
+    if (pending.length) {
+      html += `<div class="todo-section"><div class="todo-section-title">Pending (${pending.length})</div>`;
+      html += pending.map(t => todoHTML(t)).join('');
+      html += '</div>';
+    }
+    if (done.length) {
+      html += `<div class="todo-section"><div class="todo-section-title">Completed (${done.length})</div>`;
+      html += done.map(t => todoHTML(t)).join('');
+      html += '</div>';
+    }
+  }
+  container.innerHTML = html;
+
+  // Stats
+  const total = todos.length;
+  const completedCount = todos.filter(t => t.completed).length;
+  const high = todos.filter(t => t.priority === 'high' && !t.completed).length;
+  document.getElementById('todo-stats').innerHTML = `
+    <div class="stat-pill"><div class="dot dot-red"></div>${high} high priority</div>
+    <div class="stat-pill"><div class="dot dot-yellow"></div>${todos.filter(t=>!t.completed).length} pending</div>
+    <div class="stat-pill"><div class="dot dot-green"></div>${completedCount}/${total} completed</div>
+  `;
+}
+
+function todoHTML(t) {
+  const pClass = { high: 'p-high', medium: 'p-medium', low: 'p-low' }[t.priority];
+  return `
+    <div class="todo-item ${t.completed ? 'completed' : ''}">
+      <div class="todo-checkbox ${t.completed ? 'checked' : ''}" onclick="toggleTodo('${t.id}')"></div>
+      <div class="todo-body">
+        <div class="todo-text">${esc(t.text)}</div>
+        <div class="todo-meta">
+          <span class="priority-badge ${pClass}">${t.priority}</span>
+          <span class="todo-date">${formatDate(t.createdAt)}</span>
+        </div>
+      </div>
+      <button class="btn-delete-todo" onclick="deleteTodo('${t.id}')">✕</button>
+    </div>`;
+}
+
+/* ═══════════ UI HELPERS ═══════════ */
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`nav-${name}`).classList.add('active');
+}
+
+function updateCounts() {
+  document.getElementById('notes-count').textContent = notes.length;
+  document.getElementById('todos-count').textContent = todos.filter(t=>!t.completed).length;
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ═══════════ UTILS ═══════════ */
+function uid() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+function now() { return new Date().toISOString(); }
+function formatDate(iso) {
+  const d = new Date(iso);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'Today ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  return d.toLocaleDateString([], {month:'short',day:'numeric'});
+}
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ═══════════ BOOT ═══════════ */
+if (!restoreSession()) {
+  // Show auth screen (already visible by default)
+}
+
+// Enter key support for auth
+document.getElementById('login-password').addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+document.getElementById('reg-password').addEventListener('keydown', e => { if(e.key==='Enter') register(); });
+</script>
+</body>
+</html>
